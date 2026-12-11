@@ -1,0 +1,23 @@
+# Disposable local PostgreSQL for validating the trainer's RDS schema.
+# Never point this test harness at shared or production RDS.
+services:
+  healthdekho-rds-test:
+    image: postgres:16
+    container_name: healthdekho-rds-test
+    environment:
+      POSTGRES_DB: healthdekho_rds_test
+      POSTGRES_USER: hdk_test
+      POSTGRES_PASSWORD: ${HDK_TEST_DB_PASSWORD:-local_test_only_change_me}
+    ports:
+      - "55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hdk_test -d healthdekho_rds_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - healthdekho_rds_test_data:/var/lib/postgresql/data
+      - ./docs/rds-migration/trainer-schema.sql:/docker-entrypoint-initdb.d/01-trainer-schema.sql:ro
+      - ./docs/rds-migration/trainer-dummy-data.sql:/docker-entrypoint-initdb.d/02-trainer-dummy-data.sql:ro
+volumes:
+  healthdekho_rds_test_data:
